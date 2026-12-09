@@ -1,0 +1,63 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "rootfs" / "app"))
+
+from protocol import decode_temperatures, parse_probe_advertisement
+
+
+def pack_temperatures(*readings: int) -> bytes:
+    packed = sum(reading << (13 * index) for index, reading in enumerate(readings))
+    return packed.to_bytes(13, byteorder="little")
+
+
+class DecodeTemperaturesTests(unittest.TestCase):
+    def test_decodes_all_eight_little_endian_readings(self) -> None:
+        raw = pack_temperatures(400, 800, 1200, 1600, 2000, 2400, 2800, 3200)
+
+        self.assertEqual(
+            decode_temperatures(raw),
+            (0.0, 20.0, 40.0, 60.0, 80.0, 100.0, 120.0, 140.0),
+        )
+
+    def test_rejects_temperature_data_with_wrong_length(self) -> None:
+        with self.assertRaises(ValueError):
+            decode_temperatures(b"\x00" * 12)
+
+
+class ParseProbeAdvertisementTests(unittest.TestCase):
+    def test_maps_virtual_sensors_and_battery_flag(self) -> None:
+        status = 1 | (2 << 1) | (1 << 4) | (2 << 6)
+        packet = bytes([1]) + (0x1234ABCD).to_bytes(4, "little")
+        packet += pack_temperatures(400, 800, 1200, 1600, 2000, 2400, 2800, 3200)
+        packet += bytes([0, status, 0, 0, 0])
+
+        result = parse_probe_advertisement(packet)
+
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(result["serial"], "1234ABCD")
+        self.assertTrue(result["battery_low"])
+        self.assertEqual(result["core"], 40.0)
+        self.assertEqual(result["surface"], 80.0)
+        self.assertEqual(result["ambient"], 120.0)
+
+    def test_instant_read_only_exposes_t1(self) -> None:
+        packet = bytes([1]) + bytes(4) + pack_temperatures(900, 0, 0, 0, 0, 0, 0, 0)
+        packet += bytes([1])
+
+        result = parse_probe_advertisement(packet)
+
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(result["t1"], 25.0)
+        self.assertTrue(all(result[f"t{index}"] is None for index in range(2, 9)))
+
+    def test_ignores_unknown_products_and_truncated_packets(self) -> None:
+        self.assertIsNone(parse_probe_advertisement(bytes([3]) + bytes(22)))
+        self.assertIsNone(parse_probe_advertisement(bytes([1]) + bytes(16)))
+
+
+if __name__ == "__main__":
+    unittest.main()

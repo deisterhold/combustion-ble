@@ -1,0 +1,55 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Combustion BLE Thermometer is already configured."
+    },
+    "step": {
+      "user": {
+        "title": "Combustion BLE Thermometer",
+        "description": "Set up passive Bluetooth monitoring for nearby Combustion Predictive Thermometers."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "core": {
+        "name": "Core"
+      },
+      "surface": {
+        "name": "Surface"
+      },
+      "ambient": {
+        "name": "Ambient"
+      },
+      "t1": {
+        "name": "T1"
+      },
+      "t2": {
+        "name": "T2"
+      },
+      "t3": {
+        "name": "T3"
+      },
+      "t4": {
+        "name": "T4"
+      },
+      "t5": {
+        "name": "T5"
+      },
+      "t6": {
+        "name": "T6"
+      },
+      "t7": {
+        "name": "T7"
+      },
+      "t8": {
+        "name": "T8"
+      }
+    },
+    "binary_sensor": {
+      "low_battery": {
+        "name": "Low battery"
+      }
+    }
+  }
+}

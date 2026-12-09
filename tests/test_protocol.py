@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "custom_components" / "combustion_ble"))
 
-from protocol import decode_temperatures, parse_probe_advertisement
+from protocol import decode_temperatures, merge_probe_state, parse_probe_advertisement
 
 
 def pack_temperatures(*readings: int) -> bytes:
@@ -64,6 +64,32 @@ class ParseProbeAdvertisementTests(unittest.TestCase):
         assert result is not None
         self.assertEqual(result["t1"], 25.0)
         self.assertTrue(all(result[f"t{index}"] is None for index in range(2, 9)))
+
+    def test_instant_read_preserves_previous_measurements(self) -> None:
+        """A capture without a reading must not clear the last valid value."""
+        serial = (0x1234ABCD).to_bytes(4, "little")
+        regular_packet = bytes([1]) + serial
+        regular_packet += pack_temperatures(400, 800, 1200, 1600, 2000, 2400, 2800, 3200)
+        regular_packet += bytes([0, 1 | (2 << 1) | (1 << 4) | (2 << 6)])
+        instant_packet = bytes([1]) + serial
+        instant_packet += pack_temperatures(500, 0, 0, 0, 0, 0, 0, 0)
+        instant_packet += bytes([1])
+
+        previous = parse_probe_advertisement(regular_packet)
+        update = parse_probe_advertisement(instant_packet)
+        assert previous is not None
+        assert update is not None
+        previous.pop("serial")
+        update.pop("serial")
+
+        merged = merge_probe_state(previous, update)
+
+        self.assertEqual(merged["core"], 40.0)
+        self.assertEqual(merged["surface"], 80.0)
+        self.assertEqual(merged["ambient"], 120.0)
+        self.assertEqual(merged["t1"], 5.0)
+        self.assertEqual(merged["t2"], 20.0)
+        self.assertTrue(merged["battery_low"])
 
     def test_ignores_unknown_products_and_truncated_packets(self) -> None:
         """Ignore unsupported product identifiers and short packets."""

@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import ADVERTISEMENT_TIMEOUT, DOMAIN
-from .protocol import COMPANY_ID, parse_probe_advertisement
+from .protocol import COMPANY_ID, merge_probe_state, parse_probe_advertisement
 
 LOGGER = logging.getLogger(__name__)
 
@@ -70,7 +70,7 @@ class CombustionBleCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]])
         serial = state.pop("serial")
         if serial not in self.data:
             LOGGER.info("Discovered Combustion probe %s", serial)
-        self.data[serial] = state
+        self.data[serial] = merge_probe_state(self.data.get(serial), state)
         self.last_seen[serial] = time.monotonic()
         self.async_set_updated_data(self.data)
 

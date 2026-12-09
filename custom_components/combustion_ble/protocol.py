@@ -60,3 +60,15 @@ def parse_probe_advertisement(data: bytes) -> dict[str, Any] | None:
 
     values.update({f"t{index + 1}": value for index, value in enumerate(temperatures)})
     return values
+
+
+def merge_probe_state(
+    previous: dict[str, Any] | None, update: dict[str, Any]
+) -> dict[str, Any]:
+    """Keep the last known reading when an advertisement omits that value."""
+    if previous is None:
+        return update
+    return {
+        key: previous.get(key) if value is None else value
+        for key, value in update.items()
+    }

@@ -1,14 +1,14 @@
 {
   "domain": "combustion_ble",
   "name": "Combustion BLE Thermometer",
+  "categories": ["appliances_cleaning.cooking"],
   "codeowners": ["@deisterhold"],
   "config_flow": true,
+  "connectivity": ["bluetooth"],
   "dependencies": ["bluetooth"],
   "documentation": "https://github.com/deisterhold/combustion-ble",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/deisterhold/combustion-ble/issues",
   "requirements": [],
-  "version": "0.1.0",
-  "categories": ["appliances_cleaning.cooking"],
-  "connectivity": ["bluetooth"]
+  "version": "0.1.1"
 }
